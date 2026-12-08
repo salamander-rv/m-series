@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>M-Series — Private OpenWrt Home Cinema</title>
+  <meta name="description" content="M-Series private home cinema &amp; OpenWrt router USB hard drive streaming platform for Smart TVs, phones, and laptops.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="M-Series — Private OpenWrt Home Cinema">
+  <meta property="og:description" content="Private OpenWrt router USB hard drive home cinema for Smart TVs, phones, and laptops.">
+  <meta name="theme-color" content="#070709">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/jpeg" href="assets/images/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Sticky Navigation Bar -->
+  <header>
+    <nav class="navbar" id="mainNavbar" role="navigation" aria-label="Primary Navigation">
+      <div class="nav-left">
+        <a href="#home" class="brand" id="brandHomeLink">
+          <div class="nav-logo-wrapper">
+            <img src="assets/images/logo.jpg" alt="M-Series Logo" class="nav-logo-img" width="40" height="40">
+          </div>
+          <span class="brand-text">M-<span class="brand-accent">Series</span></span>
+          <span class="edu-tag" title="OpenWrt Home TV Cinema">TV</span>
+        </a>
+
+        <ul class="nav-links" id="navLinks">
+          <li><a href="#home" class="nav-item active" data-sec="home">Home</a></li>
+          <li><a href="#routerDriveSection" class="nav-item" data-sec="routerDriveSection" id="navRouterDriveLink" hidden>Router Drive</a></li>
+          <li>
+            <a href="#mylist" class="nav-item" data-sec="mylist" id="navMyListLink">
+              My List <span class="nav-badge" id="myListCountBadge">0</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="nav-right">
+        <button type="button" class="nas-nav-btn" id="openNasBtn" title="Connect OpenWrt Router USB Hard Drive">
+          <span class="nas-status-dot" id="nasStatusDot"></span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="14" width="20" height="7" rx="2"></rect>
+            <line x1="6" y1="17.5" x2="6.01" y2="17.5"></line>
+            <line x1="10" y1="17.5" x2="10.01" y2="17.5"></line>
+            <path d="M5 10a7 7 0 0 1 14 0"></path>
+            <path d="M8.5 10a3.5 3.5 0 0 1 7 0"></path>
+          </svg>
+          <span id="nasNavLabel">Router Drive</span>
+        </button>
+
+        <button type="button" class="add-movie-nav-btn" id="openAddMovieBtn" title="Upload a movie to your OpenWrt Router Drive or load locally">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Add Movie</span>
+        </button>
+
+        <button type="button" class="tv-mode-btn" id="tvModeBtn" aria-pressed="false" title="Toggle 10-foot Smart TV / D-Pad keyboard navigation">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/>
+          </svg>
+          <span>TV Mode</span>
+        </button>
+
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Slide-Over Drawer -->
+    <div class="mobile-nav-overlay" id="mobileNavOverlay" aria-hidden="true">
+      <div class="mobile-drawer">
+        <div class="mobile-drawer-header">
+          <span class="brand-text">M-<span class="brand-accent">Series</span></span>
+          <button type="button" class="icon-close-btn" id="mobileCloseBtn" aria-label="Close navigation">&times;</button>
+        </div>
+        <ul class="mobile-nav-list" id="mobileNavList">
+          <li><a href="#home" class="mobile-nav-link">Home</a></li>
+          <li><a href="#routerDriveSection" class="mobile-nav-link">Router Drive</a></li>
+          <li><a href="#mylist" class="mobile-nav-link">My List</a></li>
+          <li><button type="button" class="mobile-nav-link mobile-add-movie-trigger" id="mobileNasBtn">Connect OpenWrt Router Drive</button></li>
+          <li><button type="button" class="mobile-nav-link mobile-add-movie-trigger" id="mobileAddMovieBtn">+ Upload / Add Movie</button></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <!-- Smart TV Mode Floating Navigation Hint -->
+  <div class="tv-mode-hint" id="tvModeHint" role="status" aria-live="polite">
+    <span class="tv-hint-dot"></span>
+    <span><strong>Smart TV D-Pad Mode Active</strong> &mdash; Use <kbd>&larr;</kbd> <kbd>&rarr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> to browse cards, <kbd>Enter</kbd> to open, <kbd>Esc</kbd> to exit.</span>
+    <button type="button" id="tvModeExitBtn">Exit TV Mode</button>
+  </div>
+
+  <!-- Main Home View -->
+  <main id="homeView" class="page-view active">
+    <!-- Full-Bleed Hero Carousel -->
+    <section class="hero-carousel" id="heroCarousel" aria-label="Featured Open Cinema Carousel">
+      <div class="carousel-track" id="heroTrack">
+        <!-- Populated dynamically from CINEFLIX_CATALOG featured titles -->
+      </div>
+      <button type="button" class="carousel-arrow prev" id="prevSlideBtn" aria-label="Previous featured film">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+      <button type="button" class="carousel-arrow next" id="nextSlideBtn" aria-label="Next featured film">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </button>
+      <div class="carousel-dots" id="carouselDots" role="tablist" aria-label="Featured slides"></div>
+    </section>
+
+    <!-- OpenWrt Router USB Hard Drive Shelf (Dynamic — shown when connected to Router/NAS) -->
+    <section class="section-shelf dynamic-shelf router-drive-shelf" id="routerDriveSection" hidden>
+      <div class="section-header">
+        <div>
+          <div class="router-title-row">
+            <h2 class="section-title">OpenWrt Router Drive</h2>
+            <span class="router-online-pill" id="routerDiskPill">Connected</span>
+          </div>
+          <p class="section-subtitle" id="routerDriveSubtitle">Movies streamed directly from your router's USB hard drive over LAN</p>
+        </div>
+        <div class="router-shelf-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="routerSyncBtn">Sync Drive</button>
+          <button type="button" class="btn btn-primary btn-sm" id="routerUploadBtn">+ Upload to Drive</button>
+          <button type="button" class="text-action-btn" id="routerSettingsBtn">Settings</button>
+        </div>
+      </div>
+      <div class="media-grid" id="routerDriveGrid"></div>
+      <div class="empty-watchlist-msg" id="emptyRouterDriveMsg" hidden>
+        <p>Your OpenWrt hard drive folder is connected and empty. Copy movies onto the USB drive or click <strong>+ Upload to Drive</strong> to upload one from your phone or laptop.</p>
+      </div>
+    </section>
+
+    <!-- Continue Watching (Dynamic — shown when watch history exists) -->
+    <section class="section-shelf dynamic-shelf" id="continueWatchingSection" hidden>
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Continue Watching</h2>
+          <p class="section-subtitle">Pick up right where you paused &mdash; persisted in browser storage</p>
+        </div>
+        <button type="button" class="text-action-btn" id="clearHistoryBtn">Clear History</button>
+      </div>
+      <div class="continue-grid" id="continueWatchingGrid"></div>
+    </section>
+
+    <!-- My Uploaded / Local Movies (Dynamic — shown when custom movies exist) -->
+    <section class="section-shelf dynamic-shelf" id="localMoviesSection" hidden>
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">My Local Movies</h2>
+          <p class="section-subtitle">Videos &amp; custom streams loaded directly from your device &mdash; played privately in your browser</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="shelfAddMovieBtn">+ Load Local Movie</button>
+      </div>
+      <div class="media-grid" id="localMoviesGrid"></div>
+    </section>
+
+    <!-- My List / Watchlist (Dynamic — visible when items saved or jumped to via #mylist) -->
+    <section class="section-shelf dynamic-shelf" id="mylist" hidden>
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">My Watchlist</h2>
+          <p class="section-subtitle">Your saved movies and series ready for instant playback</p>
+        </div>
+        <span class="shelf-count-pill" id="myListSummaryPill">0 titles</span>
+      </div>
+      <div class="media-grid" id="myListGrid"></div>
+      <div class="empty-watchlist-msg" id="emptyWatchlistMsg" hidden>
+        <p>Your watchlist is empty. Click the <strong>+</strong> button on any poster card or inside a title's details to save it here.</p>
+      </div>
+    </section>
+
+    <!-- Interactive Genre & Sort Discovery Toolbar -->
+    <section class="filter-toolbar-section" aria-label="Catalog filters">
+      <div class="filter-toolbar" id="filterToolbar">
+        <div class="genre-chips" id="genreChips" role="group" aria-label="Filter by genre">
+          <!-- Populated dynamically -->
+        </div>
+        <div class="filter-controls-right">
+          <label for="sortSelect" class="sr-only">Sort catalog</label>
+          <select id="sortSelect" class="toolbar-select" aria-label="Sort catalog">
+            <option value="featured">Sort: Featured</option>
+            <option value="rating">Sort: Highest Rated</option>
+            <option value="newest">Sort: Newest First</option>
+            <option value="shortest">Sort: Shortest Runtime</option>
+          </select>
+          <button type="button" class="reset-filter-btn" id="resetFilterBtn" hidden>Reset</button>
+        </div>
+      </div>
+      <div class="filter-status-bar" id="filterStatusBar" hidden>
+        <span id="filterStatusText"></span>
+      </div>
+    </section>
+
+    <!-- Filtered / Search Results View -->
+    <section class="section-shelf" id="filteredResultsSection" hidden>
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="filteredResultsTitle">Search Results</h2>
+          <p class="section-subtitle" id="filteredResultsSubtitle"></p>
+        </div>
+      </div>
+      <div class="media-grid" id="filteredResultsGrid"></div>
+      <div class="empty-search-state" id="emptySearchState" hidden>
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <h3>No matching titles discovered</h3>
+        <p>Try a different keyword or genre filter, or log a request for an open-licensed film via the Help Desk below.</p>
+        <div class="empty-search-actions">
+          <button type="button" class="btn btn-primary" id="emptyResetBtn">Show Full Catalog</button>
+          <button type="button" class="btn btn-secondary" id="emptyAddMovieBtn">+ Load Your Own Movie</button>
+          <a href="#contact" class="btn btn-ghost">Request a Title</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Curated Catalog Shelves (Trending, Sci-Fi & Action, Animation, Series) -->
+    <div id="catalogShelves">
+      <!-- Populated dynamically from SHELF_CONFIG & CINEFLIX_CATALOG -->
+    </div>
+
+    <!-- Educational Platform Architecture & Comparison Section -->
+    <section class="architecture-section" id="architecture" hidden>
+      <div class="section-header centered-header">
+        <span class="eyebrow-label">STREAMING ENGINEERING MODEL</span>
+        <h2 class="section-title">How M-Series Works Under the Hood</h2>
+        <p class="section-subtitle">
+          A transparent web-standards home cinema &amp; OpenWrt NAS streaming platform—combining real HTTP byte-range HD playback, router hard-drive uploads, persistent client state, and Smart TV ergonomics.
+        </p>
+      </div>
+
+      <!-- Feature Pillars -->
+      <div class="pillars-grid">
+        <article class="pillar-card">
+          <div class="pillar-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          </div>
+          <h3>Multi-Resolution Stream Switching</h3>
+          <p>
+            Every film maps multiple verified MP4 encodes (360p through 2K/4K). Switching resolution in the player toolbar preserves your exact timestamp and playback rate seamlessly via HTTP 206 byte-range requests.
+          </p>
+        </article>
+
+        <article class="pillar-card">
+          <div class="pillar-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+          </div>
+          <h3>Client-Side State &amp; Resume Engine</h3>
+          <p>
+            Watch progress, multi-episode series tracking, custom 1&ndash;5 star ratings, and My List bookmarks synchronize instantaneously via <code>localStorage</code> with zero external database dependency.
+          </p>
+        </article>
+
+        <article class="pillar-card">
+          <div class="pillar-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+          </div>
+          <h3>Desktop, Mobile &amp; 10-Foot TV Ergonomics</h3>
+          <p>
+            Built with fluid CSS Grid, swipe-aware hero gestures, WebVTT multi-language captions, Picture-in-Picture, and an interactive Smart TV D-Pad mode for full keyboard arrow-key navigation.
+          </p>
+        </article>
+      </div>
+
+      <!-- Comparison Matrix (Legacy Showcase vs. Working Streaming Model) -->
+      <div class="comparison-card">
+        <div class="comparison-header">
+          <h3>Architecture Comparison: Static Redirect Sites vs. M-Series</h3>
+          <p>Key technical differences demonstrated by the M-Series platform.</p>
+        </div>
+        <div class="table-scroll">
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th>Static APK Showcase Pages</th>
+                <th>M-Series Working Model</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Video Playback</strong></td>
+                <td>No real playback; cards redirect to countdown downloads</td>
+                <td>Real in-browser HTML5 HD/2K playback with custom cinema controls</td>
+              </tr>
+              <tr>
+                <td><strong>Content Licensing</strong></td>
+                <td>Unverified third-party mirrors &amp; unofficial packages</td>
+                <td>100% legal Creative Commons (CC-BY) Blender Studio open films</td>
+              </tr>
+              <tr>
+                <td><strong>Quality &amp; Subtitles</strong></td>
+                <td>None on web client</td>
+                <td>Live multi-resolution switching + local multi-language WebVTT captions</td>
+              </tr>
+              <tr>
+                <td><strong>Personalization</strong></td>
+                <td>Static hardcoded HTML cards</td>
+                <td>Dynamic Continue Watching, My List, User Ratings &amp; Auto-Next Episode</td>
+              </tr>
+              <tr>
+                <td><strong>Device Accessibility</strong></td>
+                <td>Mouse/touch links only</td>
+                <td>Responsive Mobile/Desktop + Live Smart TV D-Pad &amp; Keyboard Shortcuts</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Multi-Device Interactive Demo Cards -->
+      <div class="devices-grid" id="devices">
+        <div class="device-card highlighted">
+          <span class="device-badge">INTERACTIVE DEMO</span>
+          <h3>Smart TV / Android TV D-Pad Mode</h3>
+          <p class="device-meta">10-Foot UI &middot; Spatial Arrow-Key Focus</p>
+          <ul class="device-features">
+            <li>High-contrast gold focus ring for living-room visibility</li>
+            <li>Navigate poster shelves with Arrow Keys &amp; launch with Enter</li>
+            <li>Zero mouse required for full catalog browsing &amp; playback</li>
+          </ul>
+          <button type="button" class="btn btn-primary full-width" id="activateTvCardBtn">
+            Activate Smart TV Mode
+          </button>
+        </div>
+
+        <div class="device-card">
+          <span class="device-badge neutral">OPENWRT ROUTER NAS</span>
+          <h3>Connect USB Hard Drive &amp; Upload</h3>
+          <p class="device-meta">OpenWrt Python NAS &middot; WebDAV &middot; HTTP Byte-Range</p>
+          <ul class="device-features">
+            <li>Connect any USB HDD on your OpenWrt router over home Wi-Fi/LAN</li>
+            <li>Upload movies directly from phone/laptop onto the router's drive</li>
+            <li>Watch on your Smart TV via PWA or the included Android TV APK project</li>
+          </ul>
+          <button type="button" class="btn btn-secondary full-width" id="archConnectNasBtn">
+            Configure OpenWrt Router Drive
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Help Desk & Content Request Section -->
+    <section class="contact-section" id="contact" hidden>
+      <div class="contact-info-panel">
+        <span class="eyebrow-label">PROJECT SUPPORT &amp; REQUESTS</span>
+        <h2>Educational Help Desk</h2>
+        <p>
+          Have feedback during the classroom demo, want to request another open-licensed film, or test client-side ticket submission? Log a ticket below—submissions are stored locally and shown live.
+        </p>
+
+        <div class="channel-box">
+          <div class="channel-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+          </div>
+          <div class="channel-details">
+            <span>Demo Support Channel</span>
+            <strong>support@m-series.local</strong>
+          </div>
+        </div>
+
+        <div class="channel-box">
+          <div class="channel-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+          </div>
+          <div class="channel-details">
+            <span>Open Media Source</span>
+            <a href="#licensing">View Creative Commons Film Credits &rarr;</a>
+          </div>
+        </div>
+
+        <div class="recent-tickets-box" id="recentTicketsBox" hidden>
+          <div class="recent-tickets-header">
+            <h4>Recent Submitted Tickets</h4>
+            <button type="button" class="text-action-btn" id="clearTicketsBtn">Clear</button>
+          </div>
+          <ul class="ticket-list" id="ticketList"></ul>
+        </div>
+      </div>
+
+      <form class="ticket-form" id="ticketForm" novalidate>
+        <h3>Submit a Demo Ticket</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ticketName">Your Name</label>
+            <input type="text" id="ticketName" required placeholder="e.g. Prof. Sharma / Student Reviewer">
+          </div>
+          <div class="form-group">
+            <label for="ticketEmail">Email Address</label>
+            <input type="email" id="ticketEmail" required placeholder="name@university.edu">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="ticketTopic">Category</label>
+          <select id="ticketTopic">
+            <option value="Open Film Request">Request an Open-Licensed Film</option>
+            <option value="Playback & Quality">Playback / Resolution Feedback</option>
+            <option value="Architecture Question">Technical Architecture Question</option>
+            <option value="UI & Accessibility">UI / Smart TV Mode Suggestion</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="ticketMessage">Message</label>
+          <textarea id="ticketMessage" rows="4" required placeholder="Describe your feedback, feature idea, or open-source movie suggestion..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary full-width">Submit Ticket</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Hash-Routed Secondary Views -->
+  <section id="aboutView" class="page-view info-page" aria-label="About M-Series">
+    <div class="info-page-card">
+      <a href="#home" class="back-home-link">&larr; Back to Home</a>
+      <h1>About M-Series</h1>
+      <p class="info-lead">
+        <strong>M-Series</strong> is a private OpenWrt router USB hard-drive home cinema &amp; Smart TV streaming platform built for personal use across TVs, phones, and laptops on home Wi-Fi.
+      </p>
+      <h2>Platform Highlights</h2>
+      <ul>
+        <li><strong>OpenWrt USB Hard Drive Streaming:</strong> Direct HTTP 206 Byte-Range streaming with instant seek/scrubbing and zero cloud dependency.</li>
+        <li><strong>Browser-to-Router Uploads:</strong> Upload `.mp4`, `.mkv`, `.webm`, posters, and `.vtt` subtitles directly from your phone or laptop onto the router USB drive.</li>
+        <li><strong>10-Foot Smart TV Navigation:</strong> Full D-Pad remote support, fullscreen playback, and 1-click VLC / MX Player handoff.</li>
+        <li><strong>Private Local State:</strong> Continue Watching progress, My Watchlist, and ratings stay strictly on your own devices.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="licensingView" class="page-view info-page" aria-label="Media Library Info">
+    <div class="info-page-card">
+      <a href="#home" class="back-home-link">&larr; Back to Home</a>
+      <h1>Media Library Info</h1>
+      <p class="info-lead">
+        All media displayed in <strong>M-Series</strong> is streamed directly from your own OpenWrt Router USB Hard Drive or local device storage.
+      </p>
+      <div class="table-scroll" hidden>
+        <table class="comparison-table" id="licensingTable">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Year</th>
+              <th>Director / Team</th>
+              <th>License</th>
+            </tr>
+          </thead>
+          <tbody id="licensingTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacyView" class="page-view info-page" aria-label="Privacy Notice">
+    <div class="info-page-card">
+      <a href="#home" class="back-home-link">&larr; Back to Home</a>
+      <h1>Privacy Notice</h1>
+      <p class="info-lead">
+        <strong>M-Series</strong> runs 100% privately on your local device and OpenWrt home router with zero analytics trackers, zero ads, and zero cloud data collection.
+      </p>
+      <h2>Local Browser Storage</h2>
+      <p>
+        Watch timestamps, My List items, and star ratings are stored exclusively inside your browser's <code>localStorage</code>.
+      </p>
+    </div>
+  </section>
+
+  <section id="termsView" class="page-view info-page" aria-label="Usage Terms">
+    <div class="info-page-card">
+      <a href="#home" class="back-home-link">&larr; Back to Home</a>
+      <h1>Usage &amp; Terms</h1>
+      <p class="info-lead">
+        <strong>M-Series — Self-Hosted OpenWrt Home Cinema.</strong>
+      </p>
+      <p>
+        Designed for your own home network and OpenWrt Router USB Hard Drive media streaming.
+      </p>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div class="footer-brand-col">
+        <a href="#home" class="brand">
+          <div class="nav-logo-wrapper">
+            <img src="assets/images/logo.jpg" alt="M-Series Logo" class="nav-logo-img" width="36" height="36">
+          </div>
+          <span class="brand-text">M-<span class="brand-accent">Series</span></span>
+          <span class="edu-tag">TV</span>
+        </a>
+        <p>
+          Private OpenWrt router USB hard-drive cinema for Smart TVs, phones, and laptops.
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h4>Library</h4>
+        <ul>
+          <li><a href="#home">Home</a></li>
+          <li><a href="#routerDriveSection">Router Drive</a></li>
+          <li><a href="#mylist">My Watchlist</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Information</h4>
+        <ul>
+          <li><a href="#about">About M-Series</a></li>
+          <li><a href="#privacy">Privacy Notice</a></li>
+          <li><a href="#terms">Usage &amp; Terms</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 M-Series. Private OpenWrt Home Cinema.</span>
+      <span class="footer-shortcuts-note">Shortcuts: <code>Space</code> Play/Pause &middot; <code>F</code> Fullscreen &middot; <code>I</code> Stream Telemetry</span>
+    </div>
+  </footer>
+
+  <!-- Title Detail Modal -->
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="detail-modal-card">
+      <button type="button" class="modal-close-circle" id="detailCloseBtn" aria-label="Close details">&times;</button>
+      <div class="detail-hero" id="detailHero">
+        <div class="detail-hero-overlay">
+          <div class="detail-badges" id="detailBadges"></div>
+          <h2 id="detailTitle">Title</h2>
+          <div class="detail-meta-row" id="detailMetaRow"></div>
+          <div class="detail-actions">
+            <button type="button" class="btn btn-primary" id="detailWatchBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              <span id="detailWatchLabel">Watch Now</span>
+            </button>
+            <a href="#" class="btn btn-secondary" id="detailExternalPlayerBtn" hidden>Open in VLC / TV Player</a>
+            <button type="button" class="btn btn-secondary" id="detailMyListBtn">+ My List</button>
+            <button type="button" class="btn btn-danger-ghost" id="detailDeleteCustomBtn" hidden>Remove Movie</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-body">
+        <div class="detail-main-grid">
+          <div class="detail-synopsis-col">
+            <p class="detail-synopsis" id="detailSynopsis"></p>
+            <div class="user-rating-bar">
+              <span>Your Rating:</span>
+              <div class="star-picker" id="detailStarPicker" role="group" aria-label="Rate this title"></div>
+              <span class="user-rating-label" id="detailUserRatingText">Not rated yet</span>
+            </div>
+          </div>
+          <aside class="detail-specs-col">
+            <div><span>Director / Studio</span><strong id="detailDirector"></strong></div>
+            <div><span>Genres</span><strong id="detailGenres"></strong></div>
+            <div><span>Available Streams</span><strong id="detailStreamsInfo"></strong></div>
+            <div><span>License</span><strong id="detailLicense"></strong></div>
+          </aside>
+        </div>
+
+        <!-- Series Episodes List (hidden for standalone films) -->
+        <div class="detail-episodes-section" id="detailEpisodesSection" hidden>
+          <h3>Episodes</h3>
+          <div class="episodes-list" id="detailEpisodesList"></div>
+        </div>
+
+        <!-- Related Titles -->
+        <div class="detail-related-section">
+          <h3>More Like This</h3>
+          <div class="related-grid" id="detailRelatedGrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cinema HTML5 Video Player Modal -->
+  <div class="player-modal" id="playerModal" role="dialog" aria-modal="true" aria-label="Cinema Video Player">
+    <div class="player-container" id="playerContainer">
+      <!-- Top Bar -->
+      <div class="player-top-bar">
+        <div class="player-heading">
+          <h2 id="playerTitle">Now Playing</h2>
+          <p id="playerSubtitle"></p>
+        </div>
+        <div class="player-top-actions">
+          <button type="button" class="player-pill-btn" id="btnNextEpisode" style="display:none;">
+            Next Episode &rarr;
+          </button>
+          <button type="button" class="player-pill-btn" id="btnStats" title="Toggle Stream Telemetry (I)">
+            Stats
+          </button>
+          <button type="button" class="player-close-btn" id="playerCloseBtn" aria-label="Close player">&times;</button>
+        </div>
+      </div>
+
+      <!-- Video Element -->
+      <video id="cinemaVideo" playsinline preload="metadata"></video>
+
+      <!-- Live Telemetry HUD (Stats for Nerds) -->
+      <div class="player-stats-hud" id="playerStatsHud" aria-live="polite"></div>
+
+      <!-- Loading Spinner -->
+      <div class="player-spinner" id="playerSpinner" aria-label="Buffering">
+        <div class="spinner-ring"></div>
+      </div>
+
+      <!-- Center Play Button -->
+      <button type="button" class="player-big-play" id="playerBigPlay" aria-label="Play video">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+
+      <!-- Error Recovery Overlay -->
+      <div class="player-error-overlay" id="playerError">
+        <p id="playerErrorMsg">Unable to load video stream.</p>
+        <div class="player-error-actions">
+          <button type="button" class="btn btn-primary" id="playerRetryBtn">Retry Stream</button>
+          <button type="button" class="btn btn-secondary" id="playerFallbackBtn">Try Lower Quality</button>
+        </div>
+      </div>
+
+      <!-- Auto-Next Episode Banner -->
+      <div class="up-next-banner" id="upNextBanner">
+        <div>
+          <span class="up-next-label">UP NEXT IN <strong id="upNextCountdown">6</strong>s</span>
+          <div class="up-next-title" id="upNextTitle"></div>
+        </div>
+        <div class="up-next-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="upNextPlayNow">Play Now</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="upNextCancel">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Bottom Cinema Controls -->
+      <div class="player-controls">
+        <!-- Interactive Scrub Bar -->
+        <div class="progress-track" id="progressTrack" role="slider" aria-label="Seek timeline">
+          <div class="progress-bg">
+            <div class="progress-buffered" id="progressBuffered"></div>
+            <div class="progress-played" id="progressPlayed"></div>
+          </div>
+          <div class="progress-thumb" id="progressThumb"></div>
+          <div class="progress-tooltip" id="progressTooltip">0:00</div>
+        </div>
+
+        <div class="controls-row">
+          <div class="controls-left">
+            <button type="button" class="ctrl-btn" id="btnPlayPause" aria-label="Play or Pause">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button type="button" class="ctrl-btn" id="btnRewind" aria-label="Rewind 10 seconds" title="Rewind 10s (←)">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+              <span class="skip-label">10</span>
+            </button>
+            <button type="button" class="ctrl-btn" id="btnForward" aria-label="Forward 10 seconds" title="Forward 10s (→)">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"/></svg>
+              <span class="skip-label">10</span>
+            </button>
+
+            <div class="volume-control">
+              <button type="button" class="ctrl-btn" id="btnMute" aria-label="Mute or Unmute" title="Mute (M)"></button>
+              <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+            </div>
+
+            <span class="player-time" id="playerTime">0:00 / 0:00</span>
+          </div>
+
+          <div class="controls-right">
+            <select id="captionSelect" class="ctrl-select" aria-label="Subtitles" title="Subtitles (C)">
+              <option value="off">CC: Off</option>
+            </select>
+            <select id="speedSelect" class="ctrl-select" aria-label="Playback speed" title="Playback speed">
+              <option value="0.5">0.5x</option>
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2x</option>
+            </select>
+            <select id="qualitySelect" class="ctrl-select" aria-label="Video quality" title="Switch video quality"></select>
+            <button type="button" class="ctrl-btn" id="btnPip" aria-label="Picture in Picture" title="Picture-in-Picture">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z"/></svg>
+            </button>
+            <button type="button" class="ctrl-btn" id="btnFullscreen" aria-label="Fullscreen" title="Fullscreen (F)">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load Local Movie / Custom Stream Modal -->
+  <div class="modal-backdrop" id="addMovieModal" role="dialog" aria-modal="true" aria-labelledby="addMovieModalTitle">
+    <div class="add-movie-card">
+      <button type="button" class="modal-close-circle" id="addMovieCloseBtn" aria-label="Close Add Movie dialog">&times;</button>
+      <div class="add-movie-header">
+        <span class="eyebrow-label">LOCAL &amp; ROUTER MEDIA</span>
+        <h2 id="addMovieModalTitle">Load Local Movie or Custom Stream</h2>
+        <p>Add any local MP4/WebM/MKV video file from your computer or a direct legal video URL. Files play privately in your browser—nothing is uploaded to any server.</p>
+      </div>
+
+      <div class="add-movie-tabs add-movie-tabs-3" role="tablist">
+        <button type="button" class="add-tab" data-tab="router" role="tab" aria-selected="false">Upload to Router Drive</button>
+        <button type="button" class="add-tab active" data-tab="file" role="tab" aria-selected="true">Local Device File</button>
+        <button type="button" class="add-tab" data-tab="url" role="tab" aria-selected="false">Direct Stream URL</button>
+      </div>
+
+      <form id="addMovieForm" class="add-movie-form" novalidate>
+        <!-- Router Upload Banner (shown only on Upload to Router Drive tab) -->
+        <div class="router-upload-banner" id="routerUploadBanner" hidden>
+          <div id="routerUploadStatusLine">Not connected to an OpenWrt Router Drive yet.</div>
+          <button type="button" class="btn btn-secondary btn-sm" id="routerBannerConnectBtn">Connect Router</button>
+        </div>
+
+        <!-- Live Upload Progress Bar -->
+        <div class="upload-progress-wrap" id="uploadProgressWrap" hidden>
+          <div class="upload-progress-header">
+            <span id="uploadProgressLabel">Uploading to OpenWrt hard drive...</span>
+            <strong id="uploadProgressPct">0%</strong>
+          </div>
+          <div class="upload-progress-bar">
+            <div class="upload-progress-fill" id="uploadProgressFill"></div>
+          </div>
+        </div>
+
+        <!-- Tab 1 & 2 Shared Video Dropzone (Local File OR Router Upload) -->
+        <div class="tab-panel active" id="tabPanelFile">
+          <div class="video-dropzone" id="videoDropzone" tabindex="0" role="button" aria-label="Choose or drop a local video file">
+            <input type="file" id="localVideoInput" accept="video/*,.mkv,.mp4,.webm,.mov" hidden>
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <strong id="dropzonePrimaryText">Drag &amp; drop a movie file here, or click to browse</strong>
+            <span id="dropzoneSubText">Supports MP4, WebM, MOV, MKV &middot; Zero-copy playback (files &le;80 MB persist across reloads)</span>
+          </div>
+          <div class="optional-files-row">
+            <label class="file-chip-picker">
+              <input type="file" id="localPosterInput" accept="image/*" hidden>
+              <span id="localPosterLabel">+ Custom Poster Image (optional)</span>
+            </label>
+            <label class="file-chip-picker">
+              <input type="file" id="localSubtitleInput" accept=".vtt" hidden>
+              <span id="localSubtitleLabel">+ Attach .VTT Subtitles (optional)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Tab 2: Direct Stream URL -->
+        <div class="tab-panel" id="tabPanelUrl">
+          <div class="form-group">
+            <label for="customStreamUrl">Direct Video URL (MP4 / WebM)</label>
+            <input type="url" id="customStreamUrl" placeholder="https://example.com/movie.mp4">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="customPosterUrl">Poster Image URL (optional)</label>
+              <input type="url" id="customPosterUrl" placeholder="https://example.com/poster.jpg">
+            </div>
+            <div class="form-group">
+              <label for="customDurationMin">Runtime (minutes)</label>
+              <input type="number" id="customDurationMin" min="1" max="600" value="95">
+            </div>
+          </div>
+        </div>
+
+        <!-- Shared Metadata Fields -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="customMovieTitle">Movie Title *</label>
+            <input type="text" id="customMovieTitle" required placeholder="e.g. Interstellar Demo / My Short Film">
+          </div>
+          <div class="form-group">
+            <label for="customMovieYear">Release Year</label>
+            <input type="number" id="customMovieYear" min="1900" max="2035" value="2026">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="customMovieGenres">Genres (comma-separated)</label>
+          <input type="text" id="customMovieGenres" value="Drama, Action" placeholder="Sci-Fi, Thriller, Drama">
+        </div>
+
+        <div class="form-group">
+          <label for="customMovieSynopsis">Synopsis (optional)</label>
+          <textarea id="customMovieSynopsis" rows="2" placeholder="Short movie description displayed in the catalog and details modal..."></textarea>
+        </div>
+
+        <div class="add-movie-footer">
+          <button type="submit" class="btn btn-primary" id="addAndPlayBtn" data-play-now="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            Add &amp; Watch Now
+          </button>
+          <button type="button" class="btn btn-secondary" id="addOnlyBtn">Save to Library</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- OpenWrt Router / USB Hard Drive Settings Modal -->
+  <div class="modal-backdrop" id="nasModal" role="dialog" aria-modal="true" aria-labelledby="nasModalTitle">
+    <div class="add-movie-card">
+      <button type="button" class="modal-close-circle" id="nasCloseBtn" aria-label="Close Router Drive settings">&times;</button>
+      <div class="add-movie-header">
+        <span class="eyebrow-label">HOME NAS &middot; OPENWRT ROUTER</span>
+        <h2 id="nasModalTitle">Connect OpenWrt Router Hard Drive</h2>
+        <p>Stream movies stored on a USB hard drive connected to your OpenWrt router and upload new movies directly from any phone or laptop on your Wi-Fi.</p>
+      </div>
+
+      <div class="nas-status-card" id="nasModalStatusCard">
+        <strong id="nasModalStatusTitle">Not Connected</strong>
+        <span id="nasModalStatusDetail">Enter your router's LAN URL below or open M-Series directly from your router to auto-connect.</span>
+      </div>
+
+      <form id="nasConfigForm" class="add-movie-form" novalidate>
+        <div class="form-group">
+          <label for="nasModeSelect">OpenWrt Backend Mode</label>
+          <select id="nasModeSelect">
+            <option value="cineflix-api">M-Series Python NAS Server (Recommended — full upload, posters &amp; disk info)</option>
+            <option value="webdav">OpenWrt WebDAV (lighttpd-mod-webdav — small-flash routers, supports upload)</option>
+            <option value="http-index">OpenWrt Plain HTTP Directory (uhttpd auto-index — read-only streaming)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="nasUrlInput">Router LAN URL *</label>
+          <input type="url" id="nasUrlInput" required placeholder="http://192.168.1.1:8090">
+          <div class="preset-chips-row">
+            <button type="button" class="preset-chip" data-nas-preset="http://192.168.1.1:8090" data-nas-mode="cineflix-api">192.168.1.1:8090 (Python NAS)</button>
+            <button type="button" class="preset-chip" data-nas-preset="http://192.168.1.1:8088/movies" data-nas-mode="webdav">192.168.1.1:8088/movies (WebDAV)</button>
+            <button type="button" class="preset-chip" id="nasPresetSameOrigin">This Server (Same Origin)</button>
+          </div>
+        </div>
+
+        <details class="nas-auth-details">
+          <summary>Optional Authentication (if WebDAV password is enabled)</summary>
+          <div class="form-row" style="margin-top: 0.75rem;">
+            <div class="form-group">
+              <label for="nasUserInput">Username</label>
+              <input type="text" id="nasUserInput" autocomplete="off" placeholder="root / media">
+            </div>
+            <div class="form-group">
+              <label for="nasPassInput">Password</label>
+              <input type="password" id="nasPassInput" autocomplete="off" placeholder="Optional">
+            </div>
+          </div>
+        </details>
+
+        <div class="add-movie-footer">
+          <button type="submit" class="btn btn-primary" id="nasConnectSubmitBtn">Connect &amp; Sync Drive</button>
+          <button type="button" class="btn btn-danger-ghost" id="nasDisconnectBtn" hidden>Disconnect</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden file picker for 1-click re-attach of >80MB local movies after refresh -->
+  <input type="file" id="reattachFileInput" accept="video/*,.mkv,.mp4,.webm,.mov" hidden>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="js/catalog.js"></script>
+  <script src="js/local-library.js"></script>
+  <script src="js/router-nas.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

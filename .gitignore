@@ -1,0 +1,9 @@
+.DS_Store
+*.log
+*.tmp
+android-tv-app/.gradle/
+android-tv-app/build/
+android-tv-app/app/build/
+android-tv-app/local.properties
+*.keystore
+*.jks
