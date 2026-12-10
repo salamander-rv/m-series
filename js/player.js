@@ -33,8 +33,10 @@ class CinemaPlayer {
     this.bigPlayBtn = document.getElementById('playerBigPlay');
     this.errorOverlay = document.getElementById('playerError');
     this.errorMsg = document.getElementById('playerErrorMsg');
+    this.externalBtn = document.getElementById('playerExternalBtn');
     this.retryBtn = document.getElementById('playerRetryBtn');
     this.fallbackBtn = document.getElementById('playerFallbackBtn');
+    this.errorCloseBtn = document.getElementById('playerErrorCloseBtn');
 
     this.playPauseBtn = document.getElementById('btnPlayPause');
     this.rewindBtn = document.getElementById('btnRewind');
@@ -102,6 +104,7 @@ class CinemaPlayer {
     this.nextEpBtn.addEventListener('click', () => this.playNextEpisode());
 
     this.retryBtn.addEventListener('click', () => this.reloadCurrentStream());
+    this.errorCloseBtn?.addEventListener('click', () => this.close());
     this.fallbackBtn.addEventListener('click', () => {
       const streams = this.getActiveStreams();
       if (this.streamIndex < streams.length - 1) {
@@ -183,9 +186,7 @@ class CinemaPlayer {
     this.video.addEventListener('error', () => {
       this.setLoading(false);
       if (!this.item) return;
-      this.errorMsg.textContent =
-        'Unable to load this stream right now. Try switching to a lower resolution or retry.';
-      this.errorOverlay.classList.add('visible');
+      this.showStreamError();
     });
 
     // Mouse idle control visibility
@@ -210,9 +211,46 @@ class CinemaPlayer {
         return;
       }
 
+      if (this.errorOverlay.classList.contains('visible')) {
+        const errControls = Array.from(
+          this.errorOverlay.querySelectorAll('button, a[href]')
+        ).filter((el) => !el.hidden && el.offsetParent !== null && !el.disabled);
+        const curIdx = errControls.indexOf(activeEl);
+
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (errControls.length) {
+            const prevIdx = curIdx >= 0 ? (curIdx - 1 + errControls.length) % errControls.length : 0;
+            errControls[prevIdx].focus();
+          }
+          return;
+        }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (errControls.length) {
+            const nextIdx = curIdx >= 0 ? (curIdx + 1) % errControls.length : 0;
+            errControls[nextIdx].focus();
+          }
+          return;
+        }
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const target = curIdx >= 0 ? errControls[curIdx] : errControls[0];
+          if (target) {
+            target.focus();
+            target.click();
+          }
+          return;
+        }
+        return;
+      }
+
       const toolbarControls = Array.from(
-        this.modal.querySelectorAll('.player-top-bar button, .player-controls button, .player-controls select, .player-error-card button')
-      ).filter((el) => el.offsetParent !== null && !el.disabled);
+        this.modal.querySelectorAll('.player-top-bar button, .player-controls button, .player-controls select, .player-error-overlay button, .player-error-overlay a[href]')
+      ).filter((el) => !el.hidden && el.offsetParent !== null && !el.disabled);
       const focusedToolbarIdx = toolbarControls.indexOf(activeEl);
 
       // Inside <select> dropdown: let Up/Down change or Escape out
@@ -477,6 +515,51 @@ class CinemaPlayer {
     );
 
     this.callbacks.onToast?.(`Switched quality to ${streams[newIdx].label}`, 'success');
+  }
+
+  showStreamError() {
+    const streams = this.getActiveStreams() || [];
+    const currentStream = streams[this.streamIndex] || streams[0];
+    const hasMultiQuality = streams.length > 1;
+    const nasApi = typeof RouterNAS !== 'undefined' ? RouterNAS : window.RouterNAS;
+    const canExternal = Boolean(
+      this.item?.isRouterMedia &&
+      currentStream?.url &&
+      nasApi?.buildExternalPlayerIntent
+    );
+
+    if (this.externalBtn) {
+      if (canExternal) {
+        this.externalBtn.href = nasApi.buildExternalPlayerIntent(
+          currentStream.url,
+          this.item.title
+        );
+        this.externalBtn.hidden = false;
+      } else {
+        this.externalBtn.hidden = true;
+      }
+    }
+
+    if (this.fallbackBtn) {
+      this.fallbackBtn.hidden = !hasMultiQuality;
+    }
+
+    this.retryBtn.classList.toggle('btn-primary', !canExternal);
+    this.retryBtn.classList.toggle('btn-secondary', canExternal);
+
+    const ext = (this.item?.fileExt || '').toLowerCase();
+    const likelyCodecIssue = canExternal && !hasMultiQuality;
+    this.errorMsg.textContent = likelyCodecIssue
+      ? `This ${ext ? `.${ext.toUpperCase()} ` : ''}video format or audio codec isn't supported by the built-in TV player. Open it in VLC / External Player or retry.`
+      : 'Unable to load this stream right now. Try switching to a lower resolution or retry.';
+
+    this.errorOverlay.classList.add('visible');
+    const primaryFocus = canExternal ? this.externalBtn : this.retryBtn;
+    setTimeout(() => {
+      if (this.isOpen() && this.errorOverlay.classList.contains('visible')) {
+        primaryFocus?.focus({ preventScroll: true });
+      }
+    }, 40);
   }
 
   reloadCurrentStream() {

@@ -34,6 +34,7 @@ const CineFlixApp = {
     tickets: [],
     customMovies: [],
     routerMovies: [],
+    routerFolderPath: '',
     addModalTab: 'file',
     pendingVideoFile: null,
     pendingPosterFile: null,
@@ -137,6 +138,9 @@ const CineFlixApp = {
       routerDriveSection: document.getElementById('routerDriveSection'),
       routerDiskPill: document.getElementById('routerDiskPill'),
       routerDriveSubtitle: document.getElementById('routerDriveSubtitle'),
+      routerBreadcrumbBar: document.getElementById('routerBreadcrumbBar'),
+      routerFolderBackBtn: document.getElementById('routerFolderBackBtn'),
+      routerBreadcrumbs: document.getElementById('routerBreadcrumbs'),
       routerDriveGrid: document.getElementById('routerDriveGrid'),
       emptyRouterDriveMsg: document.getElementById('emptyRouterDriveMsg'),
       routerSyncBtn: document.getElementById('routerSyncBtn'),
@@ -293,6 +297,151 @@ const CineFlixApp = {
   // =========================================================================
   // OPENWRT ROUTER DRIVE UI & CONNECTION MODAL
   // =========================================================================
+  getRouterItemFolder(item) {
+    if (typeof item.folderPath === 'string') return item.folderPath;
+    if (!item.relPath) return '';
+    const idx = item.relPath.lastIndexOf('/');
+    return idx > 0 ? item.relPath.slice(0, idx) : '';
+  },
+
+  getRouterFolderContents(folderPath = '') {
+    const prefix = folderPath ? `${folderPath}/` : '';
+    const folderMap = new Map();
+    const directItems = [];
+
+    for (const item of this.state.routerMovies) {
+      const itemFolder = this.getRouterItemFolder(item);
+      if (itemFolder === folderPath) {
+        directItems.push(item);
+      } else if (itemFolder.startsWith(prefix)) {
+        const rest = itemFolder.slice(prefix.length);
+        const seg = rest.split('/')[0];
+        if (!seg) continue;
+        const nextPath = `${prefix}${seg}`;
+        let entry = folderMap.get(nextPath);
+        if (!entry) {
+          entry = {
+            name: seg,
+            path: nextPath,
+            videoCount: 0,
+            subfolders: new Set(),
+            poster: item.poster || '',
+          };
+          folderMap.set(nextPath, entry);
+        }
+        entry.videoCount += 1;
+        const deeper = rest.slice(seg.length + 1);
+        if (deeper) {
+          entry.subfolders.add(deeper.split('/')[0]);
+        }
+        if (!entry.poster && item.poster) entry.poster = item.poster;
+      }
+    }
+
+    const folders = Array.from(folderMap.values()).sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })
+    );
+
+    const items = folderPath
+      ? [...directItems].sort((a, b) =>
+          (a.fileName || a.title).localeCompare(b.fileName || b.title, undefined, {
+            numeric: true,
+            sensitivity: 'base',
+          })
+        )
+      : directItems;
+
+    return { folders, items };
+  },
+
+  createFolderCardHTML(folder) {
+    const subCount = folder.subfolders.size;
+    const countParts = [];
+    if (subCount > 0) countParts.push(`${subCount} ${subCount === 1 ? 'folder' : 'folders'}`);
+    countParts.push(`${folder.videoCount} ${folder.videoCount === 1 ? 'video' : 'videos'}`);
+    const metaLine = countParts.join(' · ');
+
+    return `
+      <article class="media-card folder-card" data-folder-path="${this.escapeHTML(folder.path)}" tabindex="0" role="button" aria-label="Folder ${this.escapeHTML(folder.name)}, ${this.escapeHTML(metaLine)}">
+        <div class="poster-wrapper folder-poster-wrapper">
+          <span class="card-quality folder-badge">FOLDER</span>
+          <div class="folder-card-art" aria-hidden="true">
+            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            </svg>
+            <span class="folder-count-chip">${folder.videoCount}</span>
+          </div>
+        </div>
+        <div class="media-info">
+          <h3 class="media-title">${this.escapeHTML(folder.name)}</h3>
+          <p class="media-genres">${this.escapeHTML(metaLine)}</p>
+        </div>
+      </article>
+    `;
+  },
+
+  openRouterFolder(folderPath, focusTarget = 'first') {
+    const prevFolder = this.state.routerFolderPath;
+    this.state.routerFolderPath = folderPath || '';
+    this.renderRouterDriveUI();
+
+    if (this.state.tvMode) {
+      setTimeout(() => {
+        let target = null;
+        if (focusTarget === 'child' && prevFolder) {
+          target = Array.from(this.dom.routerDriveGrid.querySelectorAll('.folder-card')).find(
+            (el) => el.dataset.folderPath === prevFolder
+          );
+        }
+        if (!target) {
+          target =
+            this.dom.routerDriveGrid.querySelector('.media-card') ||
+            (!this.dom.routerBreadcrumbBar.hidden ? this.dom.routerFolderBackBtn : null);
+        }
+        if (target) {
+          target.focus({ preventScroll: true });
+          target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+        }
+      }, 30);
+    }
+  },
+
+  stepUpRouterFolder() {
+    if (!this.state.routerFolderPath) return false;
+    const parts = this.state.routerFolderPath.split('/').filter(Boolean);
+    parts.pop();
+    this.openRouterFolder(parts.join('/'), 'child');
+    return true;
+  },
+
+  renderRouterBreadcrumbs() {
+    const cur = this.state.routerFolderPath;
+    if (!cur) {
+      this.dom.routerBreadcrumbBar.hidden = true;
+      this.dom.routerBreadcrumbs.innerHTML = '';
+      return;
+    }
+
+    const parts = cur.split('/').filter(Boolean);
+    const crumbs = [`<button type="button" class="breadcrumb-chip" data-folder-path="">Router Drive</button>`];
+    let acc = '';
+    parts.forEach((part, idx) => {
+      acc = acc ? `${acc}/${part}` : part;
+      const isLast = idx === parts.length - 1;
+      crumbs.push('<span class="breadcrumb-sep" aria-hidden="true">/</span>');
+      if (isLast) {
+        crumbs.push(`<span class="breadcrumb-current">${this.escapeHTML(part)}</span>`);
+      } else {
+        crumbs.push(
+          `<button type="button" class="breadcrumb-chip" data-folder-path="${this.escapeHTML(acc)}">${this.escapeHTML(part)}</button>`
+        );
+      }
+    });
+
+    this.dom.routerBreadcrumbs.innerHTML = crumbs.join('');
+    this.dom.routerBreadcrumbBar.hidden = false;
+  },
+
   renderRouterDriveUI() {
     const st = RouterNAS.status;
     this.dom.openNasBtn.classList.toggle('connected', st.connected);
@@ -300,7 +449,9 @@ const CineFlixApp = {
     this.dom.navRouterDriveLink.hidden = !st.connected;
 
     if (!st.connected) {
+      this.state.routerFolderPath = '';
       this.dom.nasNavLabel.textContent = 'Router Drive';
+      this.dom.routerBreadcrumbBar.hidden = true;
       this.dom.routerDriveSection.hidden = true;
       return;
     }
@@ -311,19 +462,29 @@ const CineFlixApp = {
     const count = this.state.routerMovies.length;
     const diskPart =
       st.diskFreeGB != null ? `${st.diskFreeGB} GB free / ${st.diskTotalGB} GB` : st.mode.toUpperCase();
-    this.dom.routerDiskPill.textContent = `${count} ${count === 1 ? 'movie' : 'movies'} · ${diskPart}`;
+    this.dom.routerDiskPill.textContent = `${count} ${count === 1 ? 'video' : 'videos'} · ${diskPart}`;
     this.dom.routerDriveSubtitle.textContent = `Connected to ${st.baseUrl} (${st.mediaDir})${st.lastSyncedAt ? ` · Synced ${st.lastSyncedAt}` : ''}`;
     this.dom.routerUploadBtn.hidden = !st.uploadSupported;
 
     if (!this.state.routerMovies.length) {
+      this.state.routerFolderPath = '';
+      this.renderRouterBreadcrumbs();
       this.dom.routerDriveGrid.innerHTML = '';
       this.dom.emptyRouterDriveMsg.hidden = false;
-    } else {
-      this.dom.emptyRouterDriveMsg.hidden = true;
-      this.dom.routerDriveGrid.innerHTML = this.state.routerMovies
-        .map((item) => this.createMediaCardHTML(item))
-        .join('');
+      return;
     }
+
+    let { folders, items } = this.getRouterFolderContents(this.state.routerFolderPath);
+    if (this.state.routerFolderPath && !folders.length && !items.length) {
+      this.state.routerFolderPath = '';
+      ({ folders, items } = this.getRouterFolderContents(''));
+    }
+
+    this.renderRouterBreadcrumbs();
+    this.dom.emptyRouterDriveMsg.hidden = true;
+    this.dom.routerDriveGrid.innerHTML =
+      folders.map((folder) => this.createFolderCardHTML(folder)).join('') +
+      items.map((item) => this.createMediaCardHTML(item)).join('');
   },
 
   openNasModal() {
@@ -1522,19 +1683,21 @@ const CineFlixApp = {
         primary = -dx;
         perp = Math.abs(dy);
       } else if (direction === 'ArrowDown') {
-        if (dy <= 8) continue;
-        primary = dy;
+        if (r.top < cur.bottom - 4 || dy <= 8) continue;
+        primary = r.top - cur.bottom;
         perp = Math.abs(dx);
       } else if (direction === 'ArrowUp') {
-        if (dy >= -8) continue;
-        primary = -dy;
+        if (r.bottom > cur.top + 4 || dy >= -8) continue;
+        primary = cur.top - r.bottom;
         perp = Math.abs(dx);
       }
 
       if (isHorizontal) {
-        const bandTolerance = Math.max(24, Math.max(cur.height, r.height) * 0.75);
+        const overlapY = Math.min(cur.bottom, r.bottom) - Math.max(cur.top, r.top);
+        const minHeight = Math.min(cur.height, r.height);
+        const sameRow = overlapY >= Math.min(14, minHeight * 0.45);
         const score = primary + perp * 3.5;
-        if (perp <= bandTolerance && score < bestSameBandScore) {
+        if (sameRow && score < bestSameBandScore) {
           bestSameBandScore = score;
           bestSameBand = el;
         }
@@ -1586,6 +1749,7 @@ const CineFlixApp = {
 
     if (e.key === 'Escape' && this.getTvFocusScope() === document) {
       e.preventDefault();
+      if (this.stepUpRouterFolder()) return;
       this.toggleTvMode(false);
     }
   },
@@ -1710,6 +1874,11 @@ const CineFlixApp = {
 
     this.dom.routerSyncBtn.addEventListener('click', () => this.syncRouterDrive(true));
     this.dom.routerUploadBtn.addEventListener('click', () => this.openAddMovieModal('router'));
+    this.dom.routerFolderBackBtn?.addEventListener('click', () => this.stepUpRouterFolder());
+    this.dom.routerBreadcrumbs?.addEventListener('click', (e) => {
+      const chip = e.target.closest('.breadcrumb-chip');
+      if (chip) this.openRouterFolder(chip.dataset.folderPath || '', 'first');
+    });
     this.dom.routerBannerConnectBtn.addEventListener('click', () => {
       this.closeAddMovieModal();
       this.openNasModal();
@@ -1847,6 +2016,9 @@ const CineFlixApp = {
       }
       const card = e.target.closest('.media-card');
       if (card) {
+        if (card.classList.contains('folder-card')) {
+          return this.openRouterFolder(card.dataset.folderPath || '', 'first');
+        }
         return this.openDetailModal(card.dataset.id);
       }
     };
@@ -1864,7 +2036,11 @@ const CineFlixApp = {
           const card = e.target.closest('.media-card');
           if (card) {
             e.preventDefault();
-            this.openDetailModal(card.dataset.id);
+            if (card.classList.contains('folder-card')) {
+              this.openRouterFolder(card.dataset.folderPath || '', 'first');
+            } else {
+              this.openDetailModal(card.dataset.id);
+            }
           }
         }
       });
@@ -2147,6 +2323,10 @@ const CineFlixApp = {
         if (this.dom.detailModal.classList.contains('active')) {
           e.preventDefault();
           this.closeDetailModal();
+          return;
+        }
+        if (this.stepUpRouterFolder()) {
+          e.preventDefault();
           return;
         }
       }

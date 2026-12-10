@@ -31,13 +31,24 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VIDEO_EXTS = {'.mp4', '.webm', '.mkv', '.mov', '.m4v'}
+VIDEO_EXTS = {
+    '.mp4', '.webm', '.mkv', '.mov', '.m4v',
+    '.avi', '.wmv', '.flv', '.ts', '.m2ts', '.mpg', '.mpeg', '.3gp', '.ogv',
+}
 IMAGE_EXTS = ('.jpg', '.jpeg', '.png', '.webp')
 CHUNK_SIZE = 1024 * 1024  # 1 MB streaming buffer
 
 mimetypes.add_type('text/vtt', '.vtt')
 mimetypes.add_type('video/x-matroska', '.mkv')
 mimetypes.add_type('video/mp4', '.m4v')
+mimetypes.add_type('video/x-msvideo', '.avi')
+mimetypes.add_type('video/x-ms-wmv', '.wmv')
+mimetypes.add_type('video/x-flv', '.flv')
+mimetypes.add_type('video/mp2t', '.ts')
+mimetypes.add_type('video/mp2t', '.m2ts')
+mimetypes.add_type('video/mpeg', '.mpg')
+mimetypes.add_type('video/mpeg', '.mpeg')
+mimetypes.add_type('video/3gpp', '.3gp')
 mimetypes.add_type('application/manifest+json', '.webmanifest')
 
 
@@ -53,14 +64,15 @@ def parse_movie_filename(filename: str):
     stem = Path(filename).stem
     year_match = re.search(r'\b(19\d{2}|20\d{2})\b', stem)
     year = int(year_match.group(1)) if year_match else 2026
-    title = re.sub(r'\b(19\d{2}|20\d{2})\b.*', '', stem)
+    title = re.sub(r'[\(\[\{]?\s*\b(19\d{2}|20\d{2})\b.*', '', stem)
     title = re.sub(
         r'\b(2160p|4k|1080p|720p|480p|bluray|brrip|webrip|web-dl|hdrip|x264|x265|hevc|aac|dts|dd5\.1)\b.*',
         '',
         title,
         flags=re.IGNORECASE,
     )
-    title = re.sub(r'[._-]+', ' ', title).strip()
+    title = re.sub(r'[._-]+', ' ', title)
+    title = re.sub(r'[\(\[\{]+\s*$', '', title).strip()
     if not title:
         title = re.sub(r'[._-]+', ' ', stem).strip()
     if title == title.lower():
@@ -161,6 +173,7 @@ def scan_media_directory(media_dir: Path):
             if not isinstance(genres, list) or not genres:
                 folder_name = fpath.parent.name if fpath.parent != media_dir else ''
                 genres = [folder_name] if folder_name else ['Router Drive']
+            folder_rel = fpath.parent.relative_to(media_dir).as_posix() if fpath.parent != media_dir else ''
 
             movies.append({
                 'id': mid,
@@ -179,6 +192,7 @@ def scan_media_directory(media_dir: Path):
                 'license': f'Local Router Drive · {size_mb} MB ({ext.lstrip(".").upper()})',
                 'fileName': fname,
                 'relPath': rel_path,
+                'folderPath': folder_rel,
                 'fileExt': ext.lstrip('.').lower(),
                 'fileSizeMB': size_mb,
                 'modifiedAt': int(stat.st_mtime),

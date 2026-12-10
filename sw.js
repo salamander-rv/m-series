@@ -5,7 +5,7 @@
  * large uploads go directly to your OpenWrt router untouched.
  */
 
-const CACHE_NAME = 'm-series-tv-shell-v22';
+const CACHE_NAME = 'm-series-tv-shell-v29';
 const SHELL_ASSETS = [
   './',
   './index.html',

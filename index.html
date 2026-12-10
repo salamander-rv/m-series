@@ -137,6 +137,10 @@
           <button type="button" class="text-action-btn" id="routerSettingsBtn">Settings</button>
         </div>
       </div>
+      <div class="router-breadcrumb-bar" id="routerBreadcrumbBar" hidden>
+        <button type="button" class="btn btn-secondary btn-sm router-back-btn" id="routerFolderBackBtn">&larr; Back</button>
+        <div class="router-breadcrumbs" id="routerBreadcrumbs" aria-label="Folder path"></div>
+      </div>
       <div class="media-grid" id="routerDriveGrid"></div>
       <div class="empty-watchlist-msg" id="emptyRouterDriveMsg" hidden>
         <p>Your OpenWrt hard drive folder is connected and empty. Copy movies onto the USB drive or click <strong>+ Upload to Drive</strong> to upload one from your phone or laptop.</p>
@@ -624,8 +628,10 @@
       <div class="player-error-overlay" id="playerError">
         <p id="playerErrorMsg">Unable to load video stream.</p>
         <div class="player-error-actions">
+          <a class="btn btn-primary" id="playerExternalBtn" href="#" hidden>Open in VLC / External Player</a>
           <button type="button" class="btn btn-primary" id="playerRetryBtn">Retry Stream</button>
           <button type="button" class="btn btn-secondary" id="playerFallbackBtn">Try Lower Quality</button>
+          <button type="button" class="btn btn-secondary" id="playerErrorCloseBtn">Close</button>
         </div>
       </div>
 

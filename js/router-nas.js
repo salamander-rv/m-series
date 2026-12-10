@@ -570,25 +570,23 @@ const RouterNAS = {
       .map((line, i) => `<tspan x="200" dy="${i === 0 ? 0 : 42}">${line}</tspan>`)
       .join('');
 
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="250" viewBox="0 0 400 250">
       <defs>
         <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stop-color="#191b26"/>
           <stop offset="55%" stop-color="#0d0e14"/>
           <stop offset="100%" stop-color="#1f1408"/>
         </linearGradient>
-        <radialGradient id="glow" cx="50%" cy="35%" r="55%">
-          <stop offset="0%" stop-color="#fb8500" stop-opacity="0.28"/>
+        <radialGradient id="glow" cx="50%" cy="46%" r="52%">
+          <stop offset="0%" stop-color="#fb8500" stop-opacity="0.3"/>
           <stop offset="100%" stop-color="#fb8500" stop-opacity="0"/>
         </radialGradient>
       </defs>
-      <rect width="400" height="600" fill="url(#bg)"/>
-      <rect width="400" height="600" fill="url(#glow)"/>
-      <circle cx="200" cy="210" r="64" fill="none" stroke="#ffb703" stroke-opacity="0.45" stroke-width="3"/>
-      <polygon points="184,178 232,210 184,242" fill="#fb8500"/>
-      <text x="200" y="340" text-anchor="middle" fill="#f5f6fa" font-family="system-ui,sans-serif" font-weight="800" font-size="32">${textTspans}</text>
-      <text x="200" y="510" text-anchor="middle" fill="#ffb703" font-family="monospace" font-weight="700" font-size="16">${year || ''} · ${String(badge || 'ROUTER HDD').replace(/&/g, '&amp;')}</text>
-      <text x="200" y="542" text-anchor="middle" fill="#8b8e9e" font-family="sans-serif" font-size="13">OPENWRT USB DRIVE</text>
+      <rect width="400" height="250" fill="url(#bg)"/>
+      <rect width="400" height="250" fill="url(#glow)"/>
+      <circle cx="200" cy="118" r="40" fill="none" stroke="#ffb703" stroke-opacity="0.55" stroke-width="2.5"/>
+      <polygon points="189,97 221,118 189,139" fill="#fb8500"/>
+      <text x="200" y="205" text-anchor="middle" fill="#ffb703" font-family="monospace" font-weight="700" font-size="14">${year || ''} · ${String(badge || 'ROUTER HDD').replace(/&/g, '&amp;')}</text>
     </svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   },
