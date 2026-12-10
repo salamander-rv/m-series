@@ -198,6 +198,7 @@ const RouterNAS = {
     return {
       ...m,
       isRouterMedia: true,
+      hasCustomPoster: Boolean(m.poster),
       shelf: 'router',
       poster,
       backdrop: poster,

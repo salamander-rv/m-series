@@ -526,6 +526,38 @@ code {
   display: none !important;
 }
 
+html.tv-mode-html {
+  scroll-behavior: auto !important;
+}
+
+body.tv-mode .navbar,
+body.tv-mode .btn-secondary,
+body.tv-mode .btn-ghost,
+body.tv-mode .carousel-arrow,
+body.tv-mode .card-rating,
+body.tv-mode .card-quality {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.tv-mode .navbar {
+  background: rgba(10, 11, 16, 0.96);
+  transition: none;
+  box-shadow: none !important;
+}
+
+body.tv-mode .card-overlay {
+  display: none !important;
+}
+
+body.tv-mode .media-card,
+body.tv-mode .continue-card,
+body.tv-mode .btn,
+body.tv-mode .poster-img {
+  transition: none !important;
+  contain: layout style paint;
+}
+
 body.tv-mode button,
 body.tv-mode a,
 body.tv-mode input,
@@ -539,12 +571,15 @@ body.tv-mode .continue-card {
 
 body.tv-mode .media-grid,
 body.tv-mode .continue-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.85rem;
+  overflow-x: visible;
   padding: 0.75rem 0.75rem 0.95rem;
 }
 
 body.tv-mode .media-card {
-  flex: 0 0 162px;
+  width: 100%;
   border-radius: 10px;
 }
 
@@ -558,7 +593,7 @@ body.tv-mode .poster-wrapper {
 }
 
 body.tv-mode .continue-card {
-  flex: 0 0 184px;
+  width: 100%;
 }
 
 body.tv-mode .media-card:focus,
@@ -568,8 +603,8 @@ body.tv-mode .continue-card:focus-visible {
   border-color: var(--accent-gold) !important;
   outline: 3px solid var(--accent-gold) !important;
   outline-offset: 0;
-  box-shadow: 0 0 0 5px rgba(255, 183, 3, 0.28), 0 10px 24px rgba(0, 0, 0, 0.78) !important;
-  transform: scale(1.03);
+  box-shadow: none !important;
+  transform: none;
   z-index: 10;
 }
 
@@ -591,7 +626,7 @@ body.tv-mode input:focus,
 body.tv-mode textarea:focus {
   outline: 3px solid var(--accent-gold) !important;
   outline-offset: 2px;
-  box-shadow: 0 0 0 3px rgba(255, 183, 3, 0.32) !important;
+  box-shadow: none !important;
 }
 
 /* ==========================================================================
@@ -599,6 +634,7 @@ body.tv-mode textarea:focus {
    ========================================================================== */
 .page-view {
   display: none;
+  position: relative;
   padding-top: var(--nav-height);
 }
 
@@ -606,12 +642,31 @@ body.tv-mode textarea:focus {
   display: block;
 }
 
+#homeView > section,
+#homeView > div:not(.home-ambient-bg) {
+  position: relative;
+  z-index: 1;
+}
+
+.home-ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  contain: strict;
+  transform: translateZ(0);
+  background-color: var(--bg-base);
+  background-size: cover;
+  background-position: center 22%;
+  background-repeat: no-repeat;
+}
+
 .hero-carousel {
   position: relative;
   width: 100%;
   height: clamp(470px, 74vh, 700px);
   overflow: hidden;
-  background: var(--bg-base);
+  background: transparent;
 }
 
 .carousel-track {
@@ -900,30 +955,23 @@ body.tv-mode textarea:focus {
 }
 
 .media-grid {
-  display: flex;
-  gap: 0.85rem;
-  overflow-x: auto;
-  overflow-y: visible;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 0.95rem;
+  overflow-x: visible;
   padding: 0.55rem 0.35rem 0.75rem;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-
-.media-grid::-webkit-scrollbar {
-  display: none;
 }
 
 #filteredResultsGrid.media-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
-  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 0.95rem;
   overflow-x: visible;
 }
 
 .media-card {
   position: relative;
-  flex: 0 0 clamp(138px, 15.8vw, 170px);
-  scroll-snap-align: start;
+  width: 100%;
   border-radius: var(--radius-md);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -957,6 +1005,37 @@ body.tv-mode textarea:focus {
   height: 100%;
   object-fit: cover;
   transition: transform 0.45s var(--ease-smooth);
+}
+
+.poster-fallback-art {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background: linear-gradient(145deg, #171925 0%, #0d0e14 60%, #201509 100%);
+}
+
+.poster-fallback-play {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 183, 3, 0.55);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-amber);
+  background: rgba(251, 133, 0, 0.08);
+}
+
+.poster-fallback-meta {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+  letter-spacing: 0.02em;
 }
 
 .media-card:hover .poster-img {

@@ -37,6 +37,8 @@ const CineFlixApp = {
     routerFolderPath: '',
     confirmResolve: null,
     confirmRestoreEl: null,
+    ambientTimer: null,
+    lastAmbientKey: '',
     addModalTab: 'file',
     pendingVideoFile: null,
     pendingPosterFile: null,
@@ -265,6 +267,7 @@ const CineFlixApp = {
       detailRelatedGrid: document.getElementById('detailRelatedGrid'),
 
       homeView: document.getElementById('homeView'),
+      homeAmbientBg: document.getElementById('homeAmbientBg'),
       aboutView: document.getElementById('aboutView'),
       licensingView: document.getElementById('licensingView'),
       privacyView: document.getElementById('privacyView'),
@@ -573,6 +576,67 @@ const CineFlixApp = {
   },
 
   // =========================================================================
+  // DYNAMIC HOME BACKGROUND (Debounced on Focus / Selection)
+  // =========================================================================
+  getAmbientPalette(seed) {
+    const palettes = [
+      ['rgba(251, 133, 0, 0.24)', 'rgba(180, 42, 24, 0.16)'],
+      ['rgba(16, 185, 129, 0.22)', 'rgba(20, 83, 136, 0.18)'],
+      ['rgba(59, 130, 246, 0.24)', 'rgba(109, 40, 217, 0.16)'],
+      ['rgba(225, 29, 72, 0.22)', 'rgba(217, 119, 6, 0.16)'],
+      ['rgba(14, 165, 233, 0.22)', 'rgba(245, 158, 11, 0.16)'],
+      ['rgba(168, 85, 247, 0.22)', 'rgba(236, 72, 153, 0.14)'],
+    ];
+    const s = String(seed || 'mseries');
+    let h = 0;
+    for (let i = 0; i < s.length; i++) {
+      h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+    }
+    return palettes[Math.abs(h) % palettes.length];
+  },
+
+  updateHomeAmbientBackground({ item = null, folderPath = '', immediate = false } = {}) {
+    if (!this.dom.homeAmbientBg) return;
+    const key = item ? `item:${item.id}` : folderPath ? `folder:${folderPath}` : 'default';
+    if (key === this.state.lastAmbientKey) return;
+
+    if (this.state.ambientTimer) {
+      clearTimeout(this.state.ambientTimer);
+      this.state.ambientTimer = null;
+    }
+
+    const applyBg = () => {
+      this.state.lastAmbientKey = key;
+      const bgEl = this.dom.homeAmbientBg;
+      const realPoster =
+        item &&
+        item.poster &&
+        item.hasCustomPoster !== false &&
+        !item.poster.startsWith('data:image/svg+xml')
+          ? item.backdrop || item.poster
+          : '';
+
+      if (realPoster) {
+        const safeUrl = realPoster.replace(/"/g, '\\"');
+        bgEl.style.backgroundImage =
+          `linear-gradient(180deg, rgba(7, 7, 9, 0.52) 0%, rgba(7, 7, 9, 0.84) 68%, rgba(7, 7, 9, 0.97) 100%), url("${safeUrl}")`;
+        return;
+      }
+
+      const seed = item ? `${item.title}-${item.fileExt || ''}-${item.folderPath || ''}` : folderPath || 'home';
+      const [c1, c2] = this.getAmbientPalette(seed);
+      bgEl.style.backgroundImage =
+        `radial-gradient(ellipse 75% 58% at 78% 18%, ${c1}, transparent 68%), radial-gradient(ellipse 65% 55% at 18% 82%, ${c2}, transparent 72%)`;
+    };
+
+    if (immediate) {
+      applyBg();
+    } else {
+      this.state.ambientTimer = setTimeout(applyBg, 220);
+    }
+  },
+
+  // =========================================================================
   // HERO CAROUSEL
   // =========================================================================
   renderHeroCarousel() {
@@ -634,9 +698,13 @@ const CineFlixApp = {
         const hist = this.state.history[item.id];
         const watchLabel = hist && hist.currentTime > 5 ? 'Resume Watching' : 'Watch Movie';
         const TitleTag = idx === 0 ? 'h1' : 'h2';
+        const hasRealPoster = item.poster && item.hasCustomPoster !== false && !item.poster.startsWith('data:image/svg+xml');
+        const bgStyle = hasRealPoster
+          ? `background-image: url('${item.backdrop || item.poster}');`
+          : 'background: transparent;';
         return `
           <div class="hero-slide ${idx === 0 ? 'active-slide' : ''}"
-               style="width: ${100 / this.state.heroSlides.length}%; background-image: url('${item.backdrop || item.poster}');">
+               style="width: ${100 / this.state.heroSlides.length}%; ${bgStyle}">
             <div class="hero-vignette"></div>
             <div class="hero-content">
               <div class="hero-kicker">
@@ -683,6 +751,7 @@ const CineFlixApp = {
           )
           .join('')
       : '';
+    this.updateHomeAmbientBackground({ item: this.state.heroSlides[0] || null, immediate: true });
   },
 
   updateHeroSlide(index) {
@@ -699,6 +768,10 @@ const CineFlixApp = {
       d.classList.toggle('active', i === this.state.currentSlide);
       d.setAttribute('aria-selected', String(i === this.state.currentSlide));
     });
+    const activeHeroItem = this.state.heroSlides[this.state.currentSlide] || null;
+    if (activeHeroItem) {
+      this.updateHomeAmbientBackground({ item: activeHeroItem, immediate: true });
+    }
   },
 
   startHeroAutoplay() {
@@ -1210,13 +1283,20 @@ const CineFlixApp = {
       ? 'card-quality local-badge'
       : 'card-quality';
     const badgeText = item.needsReattach ? 'Re-link File' : item.qualityBadge;
+    const hasRealPoster = item.poster && item.hasCustomPoster !== false && !item.poster.startsWith('data:image/svg+xml');
+    const posterVisual = hasRealPoster
+      ? `<img class="poster-img" src="${item.poster}" alt="${this.escapeHTML(item.title)} poster artwork" loading="lazy" decoding="async" width="300" height="450">`
+      : `<div class="poster-fallback-art" aria-hidden="true">
+           <span class="poster-fallback-play"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+           <span class="poster-fallback-meta">${item.year} &middot; ${this.escapeHTML(badgeText)}</span>
+         </div>`;
 
     return `
       <article class="media-card" data-id="${item.id}" tabindex="0" role="button" aria-label="${this.escapeHTML(item.title)}, rated ${item.rating}, ${item.genres.join(', ')}">
         <div class="poster-wrapper">
           <span class="card-rating">&#9733; ${item.rating.toFixed(1)}</span>
           <span class="${badgeClass}">${this.escapeHTML(badgeText)}</span>
-          <img class="poster-img" src="${item.poster}" alt="${this.escapeHTML(item.title)} poster artwork" loading="lazy" width="300" height="450">
+          ${posterVisual}
           ${pct > 2 ? `<div class="card-progress-bar"><span style="width:${pct}%"></span></div>` : ''}
           <div class="card-overlay">
             <button type="button" class="card-quick-play" data-play-id="${item.id}" aria-label="Play ${this.escapeHTML(item.title)}" title="Play immediately">
@@ -1357,9 +1437,13 @@ const CineFlixApp = {
         const pct = Math.min(98, Math.round((entry.currentTime / entry.duration) * 100));
         const remaining = Math.max(1, Math.round((entry.duration - entry.currentTime) / 60));
         const ep = item.type === 'series' ? item.episodes[entry.episodeIndex || 0] : null;
+        const hasRealPoster = item.poster && item.hasCustomPoster !== false && !item.poster.startsWith('data:image/svg+xml');
+        const thumbStyle = hasRealPoster
+          ? `style="background-image: url('${item.backdrop || item.poster}')"`
+          : '';
         return `
           <article class="continue-card" data-resume-id="${item.id}" data-ep="${entry.episodeIndex || 0}" tabindex="0" role="button">
-            <div class="continue-thumb" style="background-image: url('${item.backdrop || item.poster}')">
+            <div class="continue-thumb" ${thumbStyle}>
               <div class="continue-thumb-overlay">
                 <div class="continue-play-pill">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
@@ -1658,6 +1742,7 @@ const CineFlixApp = {
 
   toggleTvMode(forceState = null) {
     this.state.tvMode = forceState !== null ? forceState : !this.state.tvMode;
+    document.documentElement.classList.toggle('tv-mode-html', this.state.tvMode);
     document.body.classList.toggle('tv-mode', this.state.tvMode);
     this.dom.tvModeBtn.classList.toggle('active', this.state.tvMode);
     this.dom.tvModeBtn.setAttribute('aria-pressed', String(this.state.tvMode));
@@ -1709,38 +1794,43 @@ const CineFlixApp = {
       '.continue-card[tabindex="0"]',
     ].join(',');
 
-    return Array.from(scope.querySelectorAll(selector)).filter((el) => {
-      if (el.closest('[hidden]')) return false;
-      // Skip elements inside closed fixed-position overlays (their children have non-null offsetParent!)
-      const closedBackdrop = el.closest('.modal-backdrop, .player-modal, .mobile-nav-overlay');
-      if (closedBackdrop && !closedBackdrop.classList.contains('active')) return false;
-      // Skip floating TV hint bar when faded out
-      if (el.closest('.tv-mode-hint') && !this.dom.tvModeHint.classList.contains('visible')) {
-        return false;
-      }
-      // Skip off-screen hero slides
-      const slide = el.closest('.hero-slide');
-      if (slide && !slide.classList.contains('active-slide')) return false;
-      // Skip nested hover-only card buttons so each card is a single clean TV stop
+    const hintVisible = this.dom.tvModeHint?.classList.contains('visible');
+    const results = [];
+    for (const el of scope.querySelectorAll(selector)) {
       if (
         el.classList.contains('card-quick-play') ||
         el.classList.contains('card-quick-list') ||
         el.classList.contains('continue-remove-btn')
       ) {
-        return false;
+        continue;
       }
-      if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return false;
-      const style = getComputedStyle(el);
-      if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) {
-        return false;
+      if (el.offsetParent === null && !el.closest('.navbar')) continue;
+
+      let skip = false;
+      for (let p = el; p && p !== scope && p !== document.body; p = p.parentElement) {
+        if (p.hasAttribute('hidden')) { skip = true; break; }
+        const cl = p.classList;
+        if (
+          (cl.contains('modal-backdrop') || cl.contains('player-modal') || cl.contains('mobile-nav-overlay')) &&
+          !cl.contains('active')
+        ) {
+          skip = true;
+          break;
+        }
+        if (!hintVisible && cl.contains('tv-mode-hint')) { skip = true; break; }
+        if (cl.contains('hero-slide') && !cl.contains('active-slide')) { skip = true; break; }
       }
+      if (skip) continue;
+
       const rect = el.getBoundingClientRect();
-      return rect.width > 1 && rect.height > 1;
-    });
+      if (rect.width > 1 && rect.height > 1) {
+        results.push({ el, rect });
+      }
+    }
+    return results;
   },
 
-  getElementNavRect(el, scope) {
-    const r = el.getBoundingClientRect();
+  toNavRect(el, r, scope, sx, sy) {
     if (scope !== document || el.closest('.navbar')) {
       return {
         left: r.left,
@@ -1753,8 +1843,6 @@ const CineFlixApp = {
         cy: r.top + r.height / 2,
       };
     }
-    const sy = window.scrollY || window.pageYOffset || 0;
-    const sx = window.scrollX || window.pageXOffset || 0;
     return {
       left: r.left + sx,
       right: r.right + sx,
@@ -1767,36 +1855,64 @@ const CineFlixApp = {
     };
   },
 
+  scrollFocusedIntoView(el, viewportRect, scope) {
+    if (scope !== document) {
+      el.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'nearest' });
+      return;
+    }
+    if (el.closest('.navbar')) {
+      if ((window.scrollY || 0) > 4) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+      return;
+    }
+    const navH = 84;
+    const bottomPad = 24;
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    const sy = window.scrollY || window.pageYOffset || 0;
+    if (viewportRect.top < navH) {
+      const targetTop = Math.max(0, sy + viewportRect.top - (navH + 10));
+      window.scrollTo({ top: Math.round(targetTop), behavior: 'instant' });
+    } else if (viewportRect.bottom > vh - bottomPad) {
+      const targetTop = sy + (viewportRect.bottom - (vh - bottomPad));
+      window.scrollTo({ top: Math.round(targetTop), behavior: 'instant' });
+    }
+  },
+
   moveTvFocus(direction) {
     const scope = this.getTvFocusScope();
     const candidates = this.getTvFocusableElements(scope);
     if (!candidates.length) return false;
 
     const current = document.activeElement;
-    if (!current || !candidates.includes(current)) {
-      const first =
+    const currentEntry = candidates.find((c) => c.el === current);
+    if (!current || !currentEntry) {
+      const firstEntry =
         scope === document
-          ? candidates.find((el) => el.closest('.hero-slide.active-slide')) ||
-            candidates.find((el) => el.classList.contains('media-card')) ||
+          ? candidates.find((c) => c.el.closest('.hero-slide.active-slide')) ||
+            candidates.find((c) => c.el.classList.contains('media-card')) ||
             candidates[0]
           : candidates[0];
-      if (first) {
-        first.focus({ preventScroll: true });
-        first.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+      if (firstEntry) {
+        firstEntry.el.focus({ preventScroll: true });
+        this.scrollFocusedIntoView(firstEntry.el, firstEntry.rect, scope);
       }
       return true;
     }
 
-    const cur = this.getElementNavRect(current, scope);
+    const sy = window.scrollY || window.pageYOffset || 0;
+    const sx = window.scrollX || window.pageXOffset || 0;
+    const cur = this.toNavRect(currentEntry.el, currentEntry.rect, scope, sx, sy);
     const isHorizontal = direction === 'ArrowLeft' || direction === 'ArrowRight';
     let bestSameBand = null;
     let bestSameBandScore = Infinity;
     let bestAny = null;
     let bestAnyScore = Infinity;
 
-    for (const el of candidates) {
+    for (const cand of candidates) {
+      const { el, rect } = cand;
       if (el === current) continue;
-      const r = this.getElementNavRect(el, scope);
+      const r = this.toNavRect(el, rect, scope, sx, sy);
       const dx = r.cx - cur.cx;
       const dy = r.cy - cur.cy;
 
@@ -1827,7 +1943,7 @@ const CineFlixApp = {
         const score = primary + perp * 3.5;
         if (sameRow && score < bestSameBandScore) {
           bestSameBandScore = score;
-          bestSameBand = el;
+          bestSameBand = cand;
         }
       } else {
         // Vertical: never skip a closer row; tie-break within the row by column alignment
@@ -1836,7 +1952,7 @@ const CineFlixApp = {
         const score = primary * 2.5 + perpPenalty;
         if (score < bestAnyScore) {
           bestAnyScore = score;
-          bestAny = el;
+          bestAny = cand;
         }
       }
     }
@@ -1844,12 +1960,8 @@ const CineFlixApp = {
     const next = isHorizontal ? bestSameBand : bestAny;
     if (!next) return false;
 
-    next.focus({ preventScroll: true });
-    if (scope === document && next.closest('.navbar')) {
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    } else {
-      next.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
-    }
+    next.el.focus({ preventScroll: true });
+    this.scrollFocusedIntoView(next.el, next.rect, scope);
     return true;
   },
 
@@ -1979,11 +2091,17 @@ const CineFlixApp = {
   // EVENTS
   // =========================================================================
   bindEvents() {
+    let scrollRafPending = false;
     window.addEventListener(
       'scroll',
       () => {
-        this.dom.navbar.classList.toggle('scrolled', window.scrollY > 24);
-        this.updateScrollSpy();
+        if (scrollRafPending) return;
+        scrollRafPending = true;
+        requestAnimationFrame(() => {
+          scrollRafPending = false;
+          this.dom.navbar.classList.toggle('scrolled', window.scrollY > 24);
+          this.updateScrollSpy();
+        });
       },
       { passive: true }
     );
@@ -2137,6 +2255,27 @@ const CineFlixApp = {
 
       const listBtn = e.target.closest('.hero-list-btn');
       if (listBtn) return this.toggleMyList(listBtn.dataset.id);
+    });
+
+    // Sync Home ambient background dynamically when focus lands on a movie or folder card
+    this.dom.homeView?.addEventListener('focusin', (e) => {
+      const heroBtn = e.target.closest('.hero-slide button');
+      if (heroBtn) {
+        const activeHeroItem = this.state.heroSlides[this.state.currentSlide] || null;
+        if (activeHeroItem) this.updateHomeAmbientBackground({ item: activeHeroItem });
+        return;
+      }
+      const card = e.target.closest('.media-card, .continue-card');
+      if (!card) return;
+      if (card.classList.contains('folder-card')) {
+        this.updateHomeAmbientBackground({ folderPath: card.dataset.folderPath || '' });
+        return;
+      }
+      const mid = card.dataset.id || card.dataset.resumeId;
+      if (mid) {
+        const item = this.findById(mid);
+        if (item) this.updateHomeAmbientBackground({ item });
+      }
     });
 
     // Global card click & keyboard delegation
