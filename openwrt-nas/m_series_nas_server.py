@@ -462,6 +462,31 @@ class CineFlixNASHandler(BaseHTTPRequestHandler):
 
     def do_DELETE(self):
         parsed = urllib.parse.urlsplit(self.path)
+        if parsed.path == '/api/folders':
+            params = urllib.parse.parse_qs(parsed.query)
+            folder_rel = urllib.parse.unquote(params.get('path', [''])[0]).strip().strip('/')
+            if not folder_rel:
+                return self.send_json(400, {'ok': False, 'error': 'Folder path is required'})
+
+            root_resolved = self.server.media_dir.resolve()
+            try:
+                target = (root_resolved / folder_rel).resolve()
+                is_inside = os.path.commonpath([str(root_resolved), str(target)]) == str(root_resolved)
+            except Exception:
+                return self.send_json(400, {'ok': False, 'error': 'Invalid folder path'})
+
+            if target == root_resolved or not is_inside:
+                return self.send_json(403, {'ok': False, 'error': 'Forbidden folder path'})
+            if not target.is_dir():
+                return self.send_json(404, {'ok': False, 'error': 'Folder not found on drive'})
+
+            try:
+                shutil.rmtree(target)
+            except Exception as e:
+                return self.send_json(500, {'ok': False, 'error': f'Failed to delete folder: {e}'})
+
+            return self.send_json(200, {'ok': True, 'folderPath': folder_rel})
+
         if not parsed.path.startswith('/api/movies/'):
             return self.send_json(404, {'ok': False, 'error': 'Unknown endpoint'})
 

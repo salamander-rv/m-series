@@ -35,6 +35,8 @@ const CineFlixApp = {
     customMovies: [],
     routerMovies: [],
     routerFolderPath: '',
+    confirmResolve: null,
+    confirmRestoreEl: null,
     addModalTab: 'file',
     pendingVideoFile: null,
     pendingPosterFile: null,
@@ -141,6 +143,7 @@ const CineFlixApp = {
       routerBreadcrumbBar: document.getElementById('routerBreadcrumbBar'),
       routerFolderBackBtn: document.getElementById('routerFolderBackBtn'),
       routerBreadcrumbs: document.getElementById('routerBreadcrumbs'),
+      routerDeleteFolderBtn: document.getElementById('routerDeleteFolderBtn'),
       routerDriveGrid: document.getElementById('routerDriveGrid'),
       emptyRouterDriveMsg: document.getElementById('emptyRouterDriveMsg'),
       routerSyncBtn: document.getElementById('routerSyncBtn'),
@@ -266,6 +269,13 @@ const CineFlixApp = {
       licensingView: document.getElementById('licensingView'),
       privacyView: document.getElementById('privacyView'),
       termsView: document.getElementById('termsView'),
+
+      confirmDeleteModal: document.getElementById('confirmDeleteModal'),
+      confirmDeleteCloseBtn: document.getElementById('confirmDeleteCloseBtn'),
+      confirmDeleteTitle: document.getElementById('confirmDeleteTitle'),
+      confirmDeleteMessage: document.getElementById('confirmDeleteMessage'),
+      confirmDeleteCancelBtn: document.getElementById('confirmDeleteCancelBtn'),
+      confirmDeleteConfirmBtn: document.getElementById('confirmDeleteConfirmBtn'),
 
       toastContainer: document.getElementById('toastContainer'),
     };
@@ -419,6 +429,7 @@ const CineFlixApp = {
     if (!cur) {
       this.dom.routerBreadcrumbBar.hidden = true;
       this.dom.routerBreadcrumbs.innerHTML = '';
+      if (this.dom.routerDeleteFolderBtn) this.dom.routerDeleteFolderBtn.hidden = true;
       return;
     }
 
@@ -439,6 +450,11 @@ const CineFlixApp = {
     });
 
     this.dom.routerBreadcrumbs.innerHTML = crumbs.join('');
+    if (this.dom.routerDeleteFolderBtn) {
+      this.dom.routerDeleteFolderBtn.hidden = !(
+        RouterNAS.status.deleteSupported && RouterNAS.status.mode === 'cineflix-api'
+      );
+    }
     this.dom.routerBreadcrumbBar.hidden = false;
   },
 
@@ -988,14 +1004,119 @@ const CineFlixApp = {
     }
   },
 
+  openConfirmDelete({ title, message, confirmLabel = 'Delete Permanently' }) {
+    if (this.state.confirmResolve) {
+      this.closeConfirmDelete(false);
+    }
+    const active = document.activeElement;
+    this.state.confirmRestoreEl =
+      active && active !== document.body ? active : null;
+
+    this.dom.confirmDeleteTitle.textContent = title || 'Confirm Delete';
+    this.dom.confirmDeleteMessage.textContent = message || 'This action cannot be undone.';
+    this.dom.confirmDeleteConfirmBtn.textContent = confirmLabel;
+    this.dom.confirmDeleteConfirmBtn.disabled = false;
+    this.dom.confirmDeleteCancelBtn.disabled = false;
+
+    this.dom.confirmDeleteModal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+
+    setTimeout(() => {
+      this.dom.confirmDeleteCancelBtn?.focus({ preventScroll: true });
+    }, 40);
+
+    return new Promise((resolve) => {
+      this.state.confirmResolve = resolve;
+    });
+  },
+
+  closeConfirmDelete(confirmed = false) {
+    const resolver = this.state.confirmResolve;
+    this.state.confirmResolve = null;
+    this.dom.confirmDeleteModal.classList.remove('active');
+
+    if (
+      !this.player.isOpen() &&
+      !this.dom.detailModal.classList.contains('active') &&
+      !this.dom.addMovieModal.classList.contains('active') &&
+      !this.dom.nasModal.classList.contains('active')
+    ) {
+      document.body.style.overflow = '';
+    }
+
+    const restoreEl = this.state.confirmRestoreEl;
+    this.state.confirmRestoreEl = null;
+    if (!confirmed && restoreEl && document.contains(restoreEl) && restoreEl.offsetParent !== null) {
+      setTimeout(() => restoreEl.focus({ preventScroll: true }), 40);
+    }
+
+    if (resolver) resolver(Boolean(confirmed));
+  },
+
+  async deleteRouterFolder(folderPath) {
+    if (!folderPath) return;
+    const prefix = `${folderPath}/`;
+    const matchingIds = new Set(
+      this.state.routerMovies
+        .filter((m) => {
+          const f = this.getRouterItemFolder(m);
+          return f === folderPath || f.startsWith(prefix);
+        })
+        .map((m) => m.id)
+    );
+    const folderName = folderPath.split('/').filter(Boolean).pop() || folderPath;
+    const countLabel = `${matchingIds.size} ${matchingIds.size === 1 ? 'video' : 'videos'}`;
+
+    const confirmed = await this.openConfirmDelete({
+      title: `Delete folder "${folderName}"?`,
+      message: `This will permanently delete the folder "${folderPath}" and all ${countLabel} inside it from your OpenWrt router hard drive.`,
+      confirmLabel: 'Delete Folder',
+    });
+    if (!confirmed) return;
+
+    try {
+      await RouterNAS.deleteFolderFromRouter(folderPath);
+      this.state.routerMovies = this.state.routerMovies.filter((m) => !matchingIds.has(m.id));
+      matchingIds.forEach((mid) => delete this.state.history[mid]);
+      this.state.myList = this.state.myList.filter((x) => !matchingIds.has(x));
+      this.saveState(STORAGE_KEYS.history, this.state.history);
+      this.saveState(STORAGE_KEYS.myList, this.state.myList);
+
+      const parts = folderPath.split('/').filter(Boolean);
+      parts.pop();
+      this.state.routerFolderPath = parts.join('/');
+
+      this.renderHeroCarousel();
+      this.renderRouterDriveUI();
+      this.renderGenreChips();
+      this.renderContinueWatching();
+      this.renderMyList();
+      if (!this.dom.filteredSection.hidden) this.applyFilters();
+      this.showToast(`Deleted folder "${folderName}" from OpenWrt Router Drive`, 'info');
+
+      if (this.state.tvMode) {
+        setTimeout(() => {
+          const nextEl =
+            this.dom.routerDriveGrid.querySelector('.media-card') ||
+            this.dom.routerFolderBackBtn;
+          nextEl?.focus({ preventScroll: true });
+        }, 50);
+      }
+    } catch (err) {
+      this.showToast(err.message, 'error');
+    }
+  },
+
   async deleteMovieItem(id) {
     const item = this.findById(id);
     if (!item) return;
 
     if (item.isRouterMedia) {
-      const confirmed = window.confirm(
-        `Delete "${item.title}" (${item.fileName}) permanently from your OpenWrt router hard drive?`
-      );
+      const confirmed = await this.openConfirmDelete({
+        title: `Delete "${item.title}"?`,
+        message: `Permanently delete "${item.fileName}" from your OpenWrt router hard drive?`,
+        confirmLabel: 'Delete Movie',
+      });
       if (!confirmed) return;
       try {
         await RouterNAS.deleteFromRouter(item);
@@ -1019,6 +1140,12 @@ const CineFlixApp = {
     }
 
     if (item.isCustom) {
+      const confirmed = await this.openConfirmDelete({
+        title: `Remove "${item.title}"?`,
+        message: 'Remove this movie from your local browser library?',
+        confirmLabel: 'Remove',
+      });
+      if (!confirmed) return;
       await LocalLibrary.removeCustomMovie(id);
       this.state.customMovies = this.state.customMovies.filter((m) => m.id !== id);
       delete this.state.history[id];
@@ -1564,6 +1691,7 @@ const CineFlixApp = {
   },
 
   getTvFocusScope() {
+    if (this.dom.confirmDeleteModal?.classList.contains('active')) return this.dom.confirmDeleteModal;
     if (this.dom.detailModal.classList.contains('active')) return this.dom.detailModal;
     if (this.dom.addMovieModal.classList.contains('active')) return this.dom.addMovieModal;
     if (this.dom.nasModal.classList.contains('active')) return this.dom.nasModal;
@@ -1875,6 +2003,15 @@ const CineFlixApp = {
     this.dom.routerSyncBtn.addEventListener('click', () => this.syncRouterDrive(true));
     this.dom.routerUploadBtn.addEventListener('click', () => this.openAddMovieModal('router'));
     this.dom.routerFolderBackBtn?.addEventListener('click', () => this.stepUpRouterFolder());
+    this.dom.routerDeleteFolderBtn?.addEventListener('click', () => {
+      if (this.state.routerFolderPath) this.deleteRouterFolder(this.state.routerFolderPath);
+    });
+    this.dom.confirmDeleteCloseBtn?.addEventListener('click', () => this.closeConfirmDelete(false));
+    this.dom.confirmDeleteCancelBtn?.addEventListener('click', () => this.closeConfirmDelete(false));
+    this.dom.confirmDeleteConfirmBtn?.addEventListener('click', () => this.closeConfirmDelete(true));
+    this.dom.confirmDeleteModal?.addEventListener('click', (e) => {
+      if (e.target === this.dom.confirmDeleteModal) this.closeConfirmDelete(false);
+    });
     this.dom.routerBreadcrumbs?.addEventListener('click', (e) => {
       const chip = e.target.closest('.breadcrumb-chip');
       if (chip) this.openRouterFolder(chip.dataset.folderPath || '', 'first');
@@ -2304,6 +2441,11 @@ const CineFlixApp = {
       const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
 
       if (e.key === 'Escape' || (!inInput && (e.key === 'Backspace' || e.key === 'BrowserBack'))) {
+        if (this.dom.confirmDeleteModal?.classList.contains('active')) {
+          e.preventDefault();
+          this.closeConfirmDelete(false);
+          return;
+        }
         if (this.dom.mobileNavOverlay.classList.contains('active')) {
           e.preventDefault();
           this.dom.mobileNavOverlay.classList.remove('active');

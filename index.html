@@ -140,6 +140,7 @@
       <div class="router-breadcrumb-bar" id="routerBreadcrumbBar" hidden>
         <button type="button" class="btn btn-secondary btn-sm router-back-btn" id="routerFolderBackBtn">&larr; Back</button>
         <div class="router-breadcrumbs" id="routerBreadcrumbs" aria-label="Folder path"></div>
+        <button type="button" class="btn btn-danger-ghost btn-sm router-delete-folder-btn" id="routerDeleteFolderBtn" hidden>Delete Folder</button>
       </div>
       <div class="media-grid" id="routerDriveGrid"></div>
       <div class="empty-watchlist-msg" id="emptyRouterDriveMsg" hidden>
@@ -871,6 +872,22 @@
           <button type="button" class="btn btn-danger-ghost" id="nasDisconnectBtn" hidden>Disconnect</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal (TV D-Pad & browser safe) -->
+  <div class="modal-backdrop" id="confirmDeleteModal" role="dialog" aria-modal="true" aria-labelledby="confirmDeleteTitle">
+    <div class="add-movie-card confirm-delete-card">
+      <button type="button" class="modal-close-circle" id="confirmDeleteCloseBtn" aria-label="Cancel delete">&times;</button>
+      <div class="add-movie-header">
+        <span class="eyebrow-label confirm-danger-eyebrow">PERMANENT DELETE</span>
+        <h2 id="confirmDeleteTitle">Confirm Delete</h2>
+        <p id="confirmDeleteMessage">This action cannot be undone.</p>
+      </div>
+      <div class="confirm-delete-actions">
+        <button type="button" class="btn btn-secondary" id="confirmDeleteCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteConfirmBtn">Delete Permanently</button>
+      </div>
     </div>
   </div>
 

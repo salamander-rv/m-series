@@ -104,6 +104,11 @@ class CinemaPlayer {
     this.nextEpBtn.addEventListener('click', () => this.playNextEpisode());
 
     this.retryBtn.addEventListener('click', () => this.reloadCurrentStream());
+    this.externalBtn?.addEventListener('click', () => {
+      this.video.pause();
+      this.video.removeAttribute('src');
+      this.video.load();
+    });
     this.errorCloseBtn?.addEventListener('click', () => this.close());
     this.fallbackBtn.addEventListener('click', () => {
       const streams = this.getActiveStreams();

@@ -508,6 +508,23 @@ const RouterNAS = {
     return { ok: true, fileName: safeName, stem };
   },
 
+  async deleteFolderFromRouter(folderPath) {
+    if (!this.status.connected || !this.config || !this.status.deleteSupported) {
+      throw new Error('Folder deletion is not supported on this connection.');
+    }
+    const headers = this.authHeader(this.config);
+    if (this.config.mode === 'cineflix-api') {
+      const res = await fetch(
+        `${this.config.baseUrl}/api/folders?path=${encodeURIComponent(folderPath)}`,
+        { method: 'DELETE', headers }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Failed to delete folder (HTTP ${res.status})`);
+      return data;
+    }
+    throw new Error('Folder deletion is only supported in M-Series Python NAS mode.');
+  },
+
   async deleteFromRouter(movie) {
     if (!this.status.connected || !this.config || !this.status.deleteSupported) {
       throw new Error('Delete is not supported on this connection.');
